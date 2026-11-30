@@ -15,6 +15,7 @@ import {
   LIMITS,
   personErasurePath,
   retryable,
+  retractReasons,
   retryAfterMs,
   toConsent,
   touchpointKinds,
@@ -26,6 +27,7 @@ import {
   type EventContext,
   type ExternalIdType,
   type PersonErasure,
+  type RetractReason,
   type RevenueKind,
   type TouchpointChannel,
   type TouchpointKind,
@@ -40,6 +42,7 @@ export type {
   ExternalIdType,
   PersonErasure,
   PersonErasureError,
+  RetractReason,
   RevenueKind,
   TouchpointChannel,
   TouchpointKind,
@@ -504,6 +507,35 @@ export class Mira<Events extends EventMap = EventMap> implements AsyncDisposable
           properties: { ...cleanProperties(input.properties), ...fields },
         },
         input,
+      );
+    });
+  }
+
+  /**
+   * Withdraws an event sent before, as `$retract`: a lead your CRM deleted or marked as spam. Every
+   * report then reads as if the event was never sent. Pass the `eventId` the event was sent with.
+   */
+  retract(eventId: string, reason?: RetractReason): void {
+    this.safely(() => {
+      if (!isUuid(eventId)) {
+        throw new MiraError(
+          "invalid_input",
+          "retract: eventId must be the UUID of the event to withdraw",
+        );
+      }
+      if (reason !== undefined && !retractReasons.includes(reason)) {
+        throw new MiraError(
+          "invalid_input",
+          `retract: reason must be one of ${retractReasons.join(", ")}`,
+        );
+      }
+      this.push(
+        {
+          type: "track",
+          event: "$retract",
+          properties: { event_id: eventId.toLowerCase(), ...(reason ? { reason } : {}) },
+        },
+        {},
       );
     });
   }

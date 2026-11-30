@@ -66,6 +66,9 @@ mira.touchpoint({
   answer: "The Elternzeit podcast",
   eventId: await eventIdFor("survey:response_77"),
 });
+
+// Take an event back, e.g. a lead your CRM marked as spam: reports read as if it was never sent.
+mira.retract(await eventIdFor("lead:81"), "spam"); // reason: duplicate, spam, test or other
 // `await using` flushes when the scope ends. Without it, call `await mira.shutdown()`.
 ```
 
@@ -76,6 +79,8 @@ mira.touchpoint({
   `campaign` decide it like the UTMs of a link, the project's channel rules included. More fields:
   `content` (the ad), `campaignId`, `adGroupId`, `adId`, `code`, `answer` (passes the PII guard)
   and `externalRef` (your record, `hubspot:123`). A browser or app may send `survey` only.
+- **Withdrawing events:** `retract(eventId, reason?)` takes back any event by the `eventId` it was
+  sent with, so give your events an `eventId` of your own (`eventIdFor("lead:81")`) when you send them.
 
 Every `revenue` call becomes one entry in the project's revenue ledger, keyed by `entryId` (sent
 twice, it counts once). `amount` is what the customer paid, VAT included. Subscriptions and
@@ -110,7 +115,7 @@ mira.revenue({
   first conversion, sign-up, trial or first purchase, set per project), a refund those of the
   money it takes back.
 
-- **`track`, `identify`, `group`, `revenue` and `touchpoint` never throw.** Problems go to `onError` as a `MiraError` with
+- **`track`, `identify`, `group`, `revenue`, `touchpoint` and `retract` never throw.** Problems go to `onError` as a `MiraError` with
   `status` and the affected `eventIds`.
 - **Batching:** a request goes out when `flushAt` events are waiting or every `flushIntervalMs`.
   The timer does not keep the process alive; call `shutdown()` (or use `await using`) before exit.

@@ -208,6 +208,41 @@ describe("Mira (server)", () => {
     expect(validateEvent(code)).toEqual([]);
   });
 
+  test("retract sends $retract with the withdrawn id and an optional reason, in the wire schema", async () => {
+    const fake = fakeFetch();
+    const errors: MiraError[] = [];
+    const mira = new Mira({
+      ...options,
+      fetch: fake.fetch,
+      onError: (error) => errors.push(error),
+    });
+    const withdrawn = await eventIdFor("lead:81");
+    mira.retract(withdrawn);
+    mira.retract(withdrawn.toUpperCase(), "spam");
+    // Refused before sending: not a UUID, an unknown reason.
+    mira.retract("case-81");
+    // @ts-expect-error: an unknown reason, as plain JavaScript may send it
+    mira.retract(withdrawn, "merged");
+    await mira.shutdown();
+    expect(errors.map((error) => error.message)).toEqual([
+      "MIRA FIVE: retract: eventId must be the UUID of the event to withdraw",
+      "MIRA FIVE: retract: reason must be one of duplicate, spam, test, other",
+    ]);
+    const [plain, spam, ...rest] = fake.events();
+    expect(rest).toEqual([]);
+    expect(plain).toMatchObject({
+      type: "track",
+      event: "$retract",
+      properties: { event_id: withdrawn },
+      consent: "not_applicable",
+    });
+    expect(plain?.properties).toEqual({ event_id: withdrawn });
+    expect(plain?.event_id).not.toBe(withdrawn);
+    expect(spam?.properties).toEqual({ event_id: withdrawn, reason: "spam" });
+    expect(validateEvent(plain)).toEqual([]);
+    expect(validateEvent(spam)).toEqual([]);
+  });
+
   test("revenue sends subscription payments and refunds in the wire format, without the deprecated fee and tax", async () => {
     const fake = fakeFetch();
     const mira = new Mira({ ...options, fetch: fake.fetch });

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.0 — 2026-11-30
+
+### Added
+
+- `retract(eventId, reason?)` withdraws an event sent before, as `$retract`: a lead your CRM
+  deleted or marked as spam. Every report then reads as if the event was never sent. `reason` is a
+  `RetractReason` (`duplicate`, `spam`, `test`, `other`), exported as a type. A malformed id or an
+  unknown reason is reported to `onError` (`invalid_input`) and nothing is sent. Only a secret key
+  may send it, which is the only key this SDK takes.
+
+### Changed
+
+- Needs `@mirafive/protocol` 2.7.0 or later.
+
 ## 2.3.2 — 2026-11-10
 
 ### Fixed
