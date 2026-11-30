@@ -1,3 +1,5 @@
+> **Moved.** This package now lives in [mirafive/sdk-js](https://github.com/mirafive/sdk-js/tree/main/packages/node). This repository is archived: open issues and pull requests there.
+
 # @mirafive/node
 
 The MIRA FIVE server SDK for Node 20+, Bun, Deno, Cloudflare Workers, Vercel and other edge
